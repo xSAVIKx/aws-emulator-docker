@@ -7,14 +7,14 @@
     <!-- The library -->
     <PackageVersion Include="Testcontainers" Version="4.17.0" />
     <!-- AWS SDK for .NET v4 (tests only) -->
-    <PackageVersion Include="AWSSDK.SecurityToken" Version="4.1.1.1" />
-    <PackageVersion Include="AWSSDK.S3" Version="4.1.2.1" />
-    <PackageVersion Include="AWSSDK.SQS" Version="4.1.0.2" />
+    <PackageVersion Include="AWSSDK.SecurityToken" Version="4.1.3.1" />
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.4.1" />
+    <PackageVersion Include="AWSSDK.SQS" Version="4.1.0.4" />
     <!-- Test framework and runner -->
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <!-- xunit.v3.mtp-off: xUnit v3 without Microsoft.Testing.Platform, so that
          "dotnet test" uses VSTest and accepts the logger option. -->
-    <PackageVersion Include="xunit.v3.mtp-off" Version="4.0.3" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageVersion Include="xunit.v3.mtp-off" Version="4.0.4" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
   </ItemGroup>
 </Project>
