@@ -28,7 +28,7 @@ import (
 	awsemulator "github.com/xSAVIKx/aws-emulator-docker/testcontainers/go"
 )
 
-const curlImage = "curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93"
+const curlImage = "curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c"
 
 // image returns the image under test. AWS_EMULATOR_IMAGE overrides the
 // default image, so CI can test a locally built image.

@@ -9,7 +9,7 @@
 set -euo pipefail
 
 IMAGE="${1:?usage: $0 <image>}"
-CURL_IMAGE="${CURL_IMAGE:-curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93}"
+CURL_IMAGE="${CURL_IMAGE:-curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c}"
 PORT="${PORT:-19298}"
 HTTP_PORT=4566
 WORK="${WORK:-$(mktemp -d)}"
