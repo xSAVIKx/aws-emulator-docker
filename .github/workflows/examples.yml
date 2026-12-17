@@ -7,6 +7,7 @@ on:
       - "examples/**"
       - "!examples/python/**"
       - "!examples/typescript/**"
+      - "!examples/java/**"
       - ".github/actions/aws-emulator/**"
       - ".github/workflows/examples.yml"
   pull_request:
@@ -14,6 +15,7 @@ on:
       - "examples/**"
       - "!examples/python/**"
       - "!examples/typescript/**"
+      - "!examples/java/**"
       - ".github/actions/aws-emulator/**"
       - ".github/workflows/examples.yml"
   # The release workflow calls this workflow after each publish.
@@ -56,9 +58,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Python and TypeScript have their own workflows: example-python.yml
-        # and example-typescript.yml.
-        lang: [java, go, dotnet, rust]
+        # Python, TypeScript and Java have their own workflows: example-python.yml,
+        # example-typescript.yml and example-java.yml.
+        lang: [go, dotnet, rust]
         # Push and pull request runs use one Ubuntu version. Scheduled, manual and
         # post-publish runs use all supported versions.
         os: ${{ fromJSON((inputs.full || github.event_name == 'schedule') && '["ubuntu-24.04","ubuntu-26.04"]' || '["ubuntu-24.04"]') }}
@@ -70,13 +72,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - if: matrix.lang == 'java'
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: maven
-          cache-dependency-path: examples/java/pom.xml
       - if: matrix.lang == 'go'
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
