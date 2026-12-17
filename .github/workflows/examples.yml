@@ -6,12 +6,14 @@ on:
     paths:
       - "examples/**"
       - "!examples/python/**"
+      - "!examples/typescript/**"
       - ".github/actions/aws-emulator/**"
       - ".github/workflows/examples.yml"
   pull_request:
     paths:
       - "examples/**"
       - "!examples/python/**"
+      - "!examples/typescript/**"
       - ".github/actions/aws-emulator/**"
       - ".github/workflows/examples.yml"
   # The release workflow calls this workflow after each publish.
@@ -54,8 +56,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Python has its own workflow: example-python.yml.
-        lang: [typescript, java, go, dotnet, rust]
+        # Python and TypeScript have their own workflows: example-python.yml
+        # and example-typescript.yml.
+        lang: [java, go, dotnet, rust]
         # Push and pull request runs use one Ubuntu version. Scheduled, manual and
         # post-publish runs use all supported versions.
         os: ${{ fromJSON((inputs.full || github.event_name == 'schedule') && '["ubuntu-24.04","ubuntu-26.04"]' || '["ubuntu-24.04"]') }}
@@ -67,12 +70,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - if: matrix.lang == 'typescript'
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: examples/typescript/.nvmrc
-          cache: npm
-          cache-dependency-path: examples/typescript/package-lock.json
       - if: matrix.lang == 'java'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
