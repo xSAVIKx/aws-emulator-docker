@@ -3,8 +3,10 @@
 Integration tests in six languages that run against the AWS Emulator image. Each example
 uses the most common testing framework of its language and the official AWS SDK. All
 examples test the same scenarios, so you can compare them side by side. CI runs every
-example on `linux/amd64` and `linux/arm64`
-([examples workflow](../.github/workflows/examples.yml)).
+example on `linux/amd64` and `linux/arm64`. Python and TypeScript have their own workflows
+([Python](../.github/workflows/example-python.yml),
+[TypeScript](../.github/workflows/example-typescript.yml)). The
+[examples workflow](../.github/workflows/examples.yml) runs the other languages.
 
 | Language | Directory | Test framework | AWS SDK |
 |---|---|---|---|
