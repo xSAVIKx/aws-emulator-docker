@@ -597,6 +597,15 @@ jobs:
       image: ghcr.io/xsavikx/aws-emulator:${{ needs.resolve.outputs.upstream_version }}
       full: true
 
+  example-typescript:
+    name: TypeScript example with the new image
+    needs: [resolve, publish]
+    if: needs.resolve.outputs.publish == 'true'
+    uses: ./.github/workflows/example-typescript.yml
+    with:
+      image: ghcr.io/xsavikx/aws-emulator:${{ needs.resolve.outputs.upstream_version }}
+      full: true
+
   pages:
     name: Update the website
     needs: [resolve, release]
