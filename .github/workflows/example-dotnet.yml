@@ -1,23 +1,25 @@
-name: Examples
+# .NET example: xUnit + AWS SDK for .NET tests against the AWS Emulator in
+# GitHub Actions.
+#
+# Copy the "test" job into your own workflow. It needs only three steps:
+#   1. Set up .NET.
+#   2. Start the emulator with xSAVIKx/run-aws-emulator. The action sets
+#      AWS_ENDPOINT_URL, the credentials, the region and the CA bundle.
+#   3. Run your tests. The AWS SDK reads the settings from the environment, so the
+#      tests contain no endpoint, keys or certificate paths.
+# The tests are in examples/dotnet. The S3 test is ObjectStorageTests.cs.
+name: Example (.NET)
 
 on:
   push:
     branches: [main]
     paths:
-      - "examples/**"
-      - "!examples/python/**"
-      - "!examples/typescript/**"
-      - "!examples/java/**"
-      - ".github/actions/aws-emulator/**"
-      - ".github/workflows/examples.yml"
+      - "examples/dotnet/**"
+      - ".github/workflows/example-dotnet.yml"
   pull_request:
     paths:
-      - "examples/**"
-      - "!examples/python/**"
-      - "!examples/typescript/**"
-      - "!examples/java/**"
-      - ".github/actions/aws-emulator/**"
-      - ".github/workflows/examples.yml"
+      - "examples/dotnet/**"
+      - ".github/workflows/example-dotnet.yml"
   # The release workflow calls this workflow after each publish.
   workflow_call:
     inputs:
@@ -30,7 +32,7 @@ on:
         type: boolean
         default: true
   schedule:
-    - cron: "41 5 * * *"
+    - cron: "51 5 * * *"
   workflow_dispatch:
     inputs:
       image:
@@ -49,20 +51,18 @@ concurrency:
   # A fixed prefix, not github.workflow. In a call from release.yml, github.workflow is
   # the name of the caller, so two called workflows got the same group and cancelled each other.
   # inputs.image keeps a call from release.yml apart from a push run of the same workflow.
-  group: examples-${{ github.ref }}-${{ github.event_name }}-${{ inputs.image }}
+  group: example-dotnet-${{ github.ref }}-${{ github.event_name }}-${{ inputs.image }}
   cancel-in-progress: true
 
 jobs:
   test:
-    name: ${{ matrix.lang }} on ${{ matrix.os }}${{ matrix.arch }}
+    name: dotnet on ${{ matrix.os }}${{ matrix.arch }}
     strategy:
       fail-fast: false
       matrix:
-        # Python, TypeScript and Java have their own workflows: example-python.yml,
-        # example-typescript.yml and example-java.yml.
-        lang: [go, dotnet, rust]
         # Push and pull request runs use one Ubuntu version. Scheduled, manual and
-        # post-publish runs use all supported versions.
+        # post-publish runs use all supported versions. Your own workflow needs
+        # only one runner, for example "runs-on: ubuntu-24.04".
         os: ${{ fromJSON((inputs.full || github.event_name == 'schedule') && '["ubuntu-24.04","ubuntu-26.04"]' || '["ubuntu-24.04"]') }}
         arch: ["", "-arm"]
     runs-on: ${{ matrix.os }}${{ matrix.arch }}
@@ -72,20 +72,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - if: matrix.lang == 'go'
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: examples/go/go.mod
-          cache-dependency-path: examples/go/go.sum
-      - if: matrix.lang == 'rust'
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: examples/rust
-          # One cache per runner image: C code (aws-lc-sys) built on one
-          # glibc version does not always link on an older one.
-          key: ${{ matrix.os }}${{ matrix.arch }}
-      - if: matrix.lang == 'dotnet'
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: examples/dotnet/global.json
 
@@ -93,11 +80,15 @@ jobs:
         id: emulator
         uses: xSAVIKx/run-aws-emulator@f26496537177fd799f424012f533862a6569d1bd # v1.1.1
         with:
+          # In your own workflow, pin a build tag or a digest, for example
+          # ghcr.io/xsavikx/aws-emulator:1.0.587.1
           image: ${{ inputs.image || 'ghcr.io/xsavikx/aws-emulator:latest' }}
 
-      - name: Run ${{ matrix.lang }} example
-        run: examples/${{ matrix.lang }}/run-tests.sh
+      - name: Run the .NET tests
+        run: examples/dotnet/run-tests.sh
 
       - name: Emulator logs
         if: failure()
-        run: docker logs "${{ steps.emulator.outputs.container }}"
+        env:
+          CONTAINER: ${{ steps.emulator.outputs.container }}
+        run: docker logs "$CONTAINER"

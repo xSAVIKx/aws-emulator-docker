@@ -6,7 +6,7 @@
 #
 # See .github/actions/aws-emulator/start-emulator.sh for the settings. That file
 # is a copy of start-emulator.sh from https://github.com/xSAVIKx/run-aws-emulator
-# at the release that .github/workflows/examples.yml uses. CI checks the copy.
+# at the release that .github/workflows/example-*.yml use. CI checks the copy.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 start="$here/../.github/actions/aws-emulator/start-emulator.sh"

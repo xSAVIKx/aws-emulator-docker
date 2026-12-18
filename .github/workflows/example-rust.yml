@@ -1,0 +1,98 @@
+# Rust example: cargo test + Tokio + AWS SDK for Rust tests against the AWS Emulator
+# in GitHub Actions.
+#
+# Copy the "test" job into your own workflow. It needs only three steps:
+#   1. Set up Rust. The runner image has rustup, and examples/rust/rust-toolchain.toml
+#      selects the toolchain. Here, rust-cache also keeps the build cache.
+#   2. Start the emulator with xSAVIKx/run-aws-emulator. The action sets
+#      AWS_ENDPOINT_URL, the credentials, the region and the CA bundle.
+#   3. Run your tests. The AWS SDK reads the settings from the environment, so the
+#      tests contain no endpoint, keys or certificate paths.
+# The tests are in examples/rust/tests. The S3 test is s3.rs.
+name: Example (Rust)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "examples/rust/**"
+      - ".github/workflows/example-rust.yml"
+  pull_request:
+    paths:
+      - "examples/rust/**"
+      - ".github/workflows/example-rust.yml"
+  # The release workflow calls this workflow after each publish.
+  workflow_call:
+    inputs:
+      image:
+        description: Image to test
+        type: string
+        required: true
+      full:
+        description: Run on all Ubuntu versions
+        type: boolean
+        default: true
+  schedule:
+    - cron: "53 5 * * *"
+  workflow_dispatch:
+    inputs:
+      image:
+        description: Image to test
+        default: ghcr.io/xsavikx/aws-emulator:latest
+        type: string
+      full:
+        description: Run on all Ubuntu versions
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  # A fixed prefix, not github.workflow. In a call from release.yml, github.workflow is
+  # the name of the caller, so two called workflows got the same group and cancelled each other.
+  # inputs.image keeps a call from release.yml apart from a push run of the same workflow.
+  group: example-rust-${{ github.ref }}-${{ github.event_name }}-${{ inputs.image }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: rust on ${{ matrix.os }}${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Push and pull request runs use one Ubuntu version. Scheduled, manual and
+        # post-publish runs use all supported versions. Your own workflow needs
+        # only one runner, for example "runs-on: ubuntu-24.04".
+        os: ${{ fromJSON((inputs.full || github.event_name == 'schedule') && '["ubuntu-24.04","ubuntu-26.04"]' || '["ubuntu-24.04"]') }}
+        arch: ["", "-arm"]
+    runs-on: ${{ matrix.os }}${{ matrix.arch }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: examples/rust
+          # One cache per runner image: C code (aws-lc-sys) built on one
+          # glibc version does not always link on an older one.
+          key: ${{ matrix.os }}${{ matrix.arch }}
+
+      - name: Run AWS Emulator
+        id: emulator
+        uses: xSAVIKx/run-aws-emulator@f26496537177fd799f424012f533862a6569d1bd # v1.1.1
+        with:
+          # In your own workflow, pin a build tag or a digest, for example
+          # ghcr.io/xsavikx/aws-emulator:1.0.587.1
+          image: ${{ inputs.image || 'ghcr.io/xsavikx/aws-emulator:latest' }}
+
+      - name: Run the Rust tests
+        run: examples/rust/run-tests.sh
+
+      - name: Emulator logs
+        if: failure()
+        env:
+          CONTAINER: ${{ steps.emulator.outputs.container }}
+        run: docker logs "$CONTAINER"
