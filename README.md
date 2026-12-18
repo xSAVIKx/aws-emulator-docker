@@ -118,12 +118,13 @@ The Amazon Linux variant installs it from the `.rpm` package. The Debian and dis
 variants install it from the `.deb` package. The three variants use the same user (UID 1000),
 port and health check route. Use the Debian variant if your tooling expects `apt` and Debian.
 
-The distroless variant contains only glibc, the emulator and a small static health check
-program in Go. It has no shell, no package manager and no `curl`, so security scanners
-report very few findings. You cannot `docker exec` a shell into it. Its Docker `HEALTHCHECK`
-runs the Go program. The other two variants run a shell script with `curl`. The entry point
-of the distroless variant is `/opt/aws-emulator/bin/aws-emulator -b 0.0.0.0`. The other two
-variants use `aws-emulator -b 0.0.0.0`.
+The distroless variant contains only glibc, the emulator, and two small static Go programs:
+the health check and the entry point. It has no shell, no package manager and no `curl`, so
+security scanners report very few findings. You cannot `docker exec` a shell into it. Its
+Docker `HEALTHCHECK` runs the Go health check program. The other two variants run a shell
+script with `curl`. The three variants use the same entry point,
+`/usr/local/bin/aws-emulator-entrypoint`. Without the TLS front end, it starts
+`aws-emulator -b 0.0.0.0`.
 
 The version tags move when the image is rebuilt (for example for a base image fix). For
 reproducible builds, pin a build tag or a digest. Each build is listed in the
