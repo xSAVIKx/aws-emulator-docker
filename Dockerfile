@@ -7,14 +7,14 @@
 # Maintainer: Yurii Serhiichuk <yurii@serhiichuk.dev>
 # SPDX-License-Identifier: Apache-2.0
 
-ARG BASE_IMAGE=public.ecr.aws/amazonlinux/amazonlinux:2023-minimal@sha256:61cf86a8168c2e0b8fc6b6badaac64968044c947718508d88fac06e61a596e6d
-ARG GO_IMAGE=golang:1.27-trixie@sha256:c47c3fda018d13d43a6bf5ebac3e5bba8a23a35782aa4faf531afaf47c64c39f
+# Base images are written in the FROM lines, with a tag and a digest, so that
+# Dependabot can update them. Dependabot does not read ARG default values.
 
 # ---------------------------------------------------------------------------
 # Stage 1: download the RPM for the target architecture and verify it.
 # The RPM stays out of the final image layers.
 # ---------------------------------------------------------------------------
-FROM --platform=$BUILDPLATFORM ${BASE_IMAGE} AS fetch
+FROM --platform=$BUILDPLATFORM public.ecr.aws/amazonlinux/amazonlinux:2023-minimal@sha256:138685be79ef19677fccb868f07b3a84c57df58d9a7bef2b9fa1b63af2cf7d72 AS fetch
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ARG TARGETARCH
 # Upstream package version from versions.json, for example 1.0.322.1.
@@ -58,7 +58,7 @@ RUN set -eu; \
 # ---------------------------------------------------------------------------
 # Build stage: the entrypoint program with the optional TLS front end.
 # ---------------------------------------------------------------------------
-FROM --platform=$BUILDPLATFORM ${GO_IMAGE} AS entrypoint
+FROM --platform=$BUILDPLATFORM golang:1.27-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c AS entrypoint
 ARG TARGETOS
 ARG TARGETARCH
 WORKDIR /src
@@ -71,11 +71,10 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
 # ---------------------------------------------------------------------------
 # Stage 2: runtime image.
 # ---------------------------------------------------------------------------
-FROM ${BASE_IMAGE}
+FROM public.ecr.aws/amazonlinux/amazonlinux:2023-minimal@sha256:138685be79ef19677fccb868f07b3a84c57df58d9a7bef2b9fa1b63af2cf7d72
 
 ARG EMULATOR_UID=1000
 ARG EMULATOR_GID=1000
-ARG BASE_IMAGE
 
 # Static Open Container Initiative labels. CI adds or overrides the dynamic
 # labels (version, created, revision, base.digest).
@@ -87,7 +86,7 @@ LABEL org.opencontainers.image.title="AWS Emulator" \
       org.opencontainers.image.source="https://github.com/xSAVIKx/aws-emulator-docker" \
       org.opencontainers.image.documentation="https://github.com/xSAVIKx/aws-emulator-docker#readme" \
       org.opencontainers.image.licenses="Apache-2.0 AND CC0-1.0" \
-      org.opencontainers.image.base.name="${BASE_IMAGE}"
+      org.opencontainers.image.base.name="public.ecr.aws/amazonlinux/amazonlinux:2023-minimal"
 
 RUN --mount=type=bind,from=fetch,source=/aws-emulator.rpm,target=/mnt/pkg/aws-emulator.rpm \
     set -eu; \
