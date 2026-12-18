@@ -671,7 +671,7 @@ let sqs = aws_sdk_sqs::Client::new(&amp;config);</code><button class="copy" type
   </tbody>
 </table></div>
 <p class="muted">Each tag of the default variant has a matching tag with the <code>-debian</code> suffix and a matching tag with the <code>-distroless</code> suffix. The three variants install the same upstream emulator. The Amazon Linux variant uses the <code>.rpm</code> package. The Debian and distroless variants use the <code>.deb</code> package. The three variants use the same user, port and health check route.</p>
-<p class="muted">The distroless variant has no shell, no package manager and no <code>curl</code>, so scanners report very few findings. Its health check is a small Go program. The other two variants use a shell script with <code>curl</code>. Its entry point is <code>/opt/aws-emulator/bin/aws-emulator</code>. The other two variants use <code>aws-emulator</code> from the <code>PATH</code>.</p>
+<p class="muted">The distroless variant has no shell, no package manager and no <code>curl</code>, so scanners report very few findings. Its health check is a small Go program. The other two variants use a shell script with <code>curl</code>. The three variants use the same entry point, <code>/usr/local/bin/aws-emulator-entrypoint</code>. Without the TLS front end, it starts <code>aws-emulator -b 0.0.0.0</code>.</p>
 
 <h2 id="verify">Verify the image</h2>
 <p>Each image has a keyless cosign signature from GitHub Actions. Use cosign v3 or later. Cosign v2 reports "no signatures found".</p>

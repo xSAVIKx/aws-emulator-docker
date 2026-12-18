@@ -6,7 +6,7 @@ It has one test for each scenario in [`examples/README.md`](../README.md).
 ## Prerequisites
 
 - Docker.
-- The .NET SDK in [`global.json`](global.json) (.NET 10, or a later feature band of it).
+- The .NET SDK in [`global.json`](global.json) (.NET 11, or a later feature band of it).
 
 ## Run
 
