@@ -202,7 +202,7 @@ optional TLS front end for this case. Set one of these variables to turn it on:
 
 | Variable | Effect |
 |---|---|
-| `EMULATOR_TLS_NAMES` | More names for the certificate, separated by commas: service names, host names, IP addresses, or wildcards such as `*.example.test`. |
+| `EMULATOR_TLS_NAMES` | More names for the certificate, separated by commas or spaces: service names, host names, IP addresses, or wildcards such as `*.example.test`. |
 | `EMULATOR_TLS_CA_CERT`, `EMULATOR_TLS_CA_KEY` | Your own CA certificate and key (PEM files) to sign the certificate. |
 | `EMULATOR_HTTP_PORT` | A second port that accepts plain HTTP, for a private network. |
 
@@ -262,8 +262,8 @@ volumes:
 Limits of the front end:
 
 - Do not set `-b` to a specific address, and do not use `-p 0`. The front end needs a fixed port.
-  The front end ignores `-b 0.0.0.0` and `-b ::`, so the Testcontainers modules for Go and .NET
-  can use it.
+  The front end ignores `-b 0.0.0.0` and `-b ::`, so the official Testcontainers modules for Go
+  and .NET (in testcontainers-go and testcontainers-dotnet) can use it. They send `--bind 0.0.0.0`.
 - Do not use it with `--network host`. Use a container network.
 - The front end listens on the addresses that the container has at the start. It does not
   listen on a network that you connect later with `docker network connect`.
