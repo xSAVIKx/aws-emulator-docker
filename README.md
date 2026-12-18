@@ -304,7 +304,9 @@ Limits of the front end:
   does not change that. To turn it off, add `-e EMULATOR_TELEMETRY=off`. A variable in your
   own shell does not reach the container.
 - **Health check.** The image has a Docker `HEALTHCHECK` that calls `/__admin/health`. If you
-  use a port other than 9297, also set `-e EMULATOR_HEALTHCHECK_PORT=<port>`.
+  use a port other than 9297, also set `-e EMULATOR_HEALTHCHECK_PORT=<port>`. The check
+  verifies the TLS certificate with `$HOME/.aws/emulator/<port>/ca.pem`. Until the emulator
+  writes that file, the check reports unhealthy.
 - **User.** The image runs as UID 1000. On Linux with rootful Docker, add
   `--user "$(id -u):$(id -g)"` so the files in `~/.aws/emulator` belong to you. With rootless
   Docker, use `--user 0:0` instead: container root maps to your host user. Without it, or
