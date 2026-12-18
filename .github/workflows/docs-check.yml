@@ -9,7 +9,7 @@ on:
       - "site/index.html"
       - "site/llms.txt"
       - ".github/actions/aws-emulator/**"
-      - ".github/workflows/examples.yml"
+      - ".github/workflows/example-*.yml"
       - ".github/workflows/docs-check.yml"
       - "scripts/check-doc-versions.py"
   pull_request:
@@ -52,8 +52,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          sha=$(grep -oE 'xSAVIKx/run-aws-emulator@[0-9a-f]{40}' .github/workflows/examples.yml | head -1 | cut -d@ -f2)
-          [ -n "$sha" ] || { echo "::error::No pinned run-aws-emulator commit in examples.yml"; exit 1; }
+          # All example workflows must pin the same run-aws-emulator commit.
+          shas=$(grep -ohE 'xSAVIKx/run-aws-emulator@[0-9a-f]{40}' .github/workflows/example-*.yml | cut -d@ -f2 | sort -u)
+          [ -n "$shas" ] || { echo "::error::No pinned run-aws-emulator commit in .github/workflows/example-*.yml"; exit 1; }
+          if [ "$(printf '%s\n' "$shas" | wc -l)" -ne 1 ]; then
+            echo "::error::The example workflows pin different run-aws-emulator commits. Use one commit in all of them."
+            grep -HnE 'xSAVIKx/run-aws-emulator@[0-9a-f]{40}' .github/workflows/example-*.yml
+            exit 1
+          fi
+          sha=$shas
           gh api -H 'Accept: application/vnd.github.raw' \
             "repos/xSAVIKx/run-aws-emulator/contents/start-emulator.sh?ref=$sha" > /tmp/upstream.sh
           if ! cmp -s /tmp/upstream.sh .github/actions/aws-emulator/start-emulator.sh; then
