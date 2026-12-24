@@ -35,6 +35,17 @@ fail() {
 echo "== version"
 docker run --rm "$IMAGE" --version
 
+# Start the two containers for the last checks now. They become ready during the
+# other checks. Their results are read at the end.
+docker run -d --name "$NAME-default" -e EMULATOR_TELEMETRY=off "$IMAGE" >/dev/null
+# The short health options make the test fast. The check command stays the
+# one from the image. A start period of 0s means "use the 30s from the image",
+# so the value is 1ms.
+docker run -d --name "$NAME-badport" -e EMULATOR_TELEMETRY=off \
+  -e EMULATOR_HEALTHCHECK_PORT=1 \
+  --health-interval=2s --health-timeout=5s --health-start-period=1ms --health-retries=2 \
+  "$IMAGE" >/dev/null
+
 echo "== start with bind mount on port $PORT"
 mkdir -p "$H/.aws/emulator"
 docker run -d --name "$NAME" --memory=2g --memory-swap=2g \
@@ -44,11 +55,11 @@ docker run -d --name "$NAME" --memory=2g --memory-swap=2g \
   -v "$H/.aws/emulator:$H/.aws/emulator" \
   "$IMAGE" -p "$PORT" >/dev/null
 
-for _ in $(seq 60); do
+for _ in $(seq 300); do
   if curl -sf --cacert "$D/ca.pem" "https://127.0.0.1:$PORT/__admin/health" >/dev/null 2>&1; then
     break
   fi
-  sleep 1
+  sleep 0.2
 done
 body=$(curl -sf --cacert "$D/ca.pem" "https://127.0.0.1:$PORT/__admin/health") || fail "health route did not answer"
 [ "$body" = "ok" ] || fail "unexpected health body: $body"
@@ -82,10 +93,10 @@ if command -v aws >/dev/null 2>&1; then
 fi
 
 echo "== Docker HEALTHCHECK"
-for _ in $(seq 30); do
+for _ in $(seq 120); do
   status=$(docker inspect -f '{{.State.Health.Status}}' "$NAME")
   [ "$status" = "healthy" ] && break
-  sleep 2
+  sleep 0.5
 done
 [ "$status" = "healthy" ] || fail "container health is $status"
 echo "container: $status"
@@ -95,27 +106,20 @@ docker stop -t 20 "$NAME" >/dev/null
 [ ! -e "$D/emulator_credentials" ] || fail "credentials file left after stop"
 
 echo "== default run (no arguments)"
-docker run -d --name "$NAME-default" -e EMULATOR_TELEMETRY=off "$IMAGE" >/dev/null
-for _ in $(seq 30); do
+for _ in $(seq 120); do
   status=$(docker inspect -f '{{.State.Health.Status}}' "$NAME-default")
   [ "$status" = "healthy" ] && break
-  sleep 2
+  sleep 0.5
 done
 [ "$status" = "healthy" ] || fail "default container health is $status"
 echo "default: $status"
 
 # The health check must fail when it calls a port where nothing listens.
-# The short health options make the test fast. The check command stays the
-# one from the image.
 echo "== HEALTHCHECK reports unhealthy for a wrong port"
-docker run -d --name "$NAME-badport" -e EMULATOR_TELEMETRY=off \
-  -e EMULATOR_HEALTHCHECK_PORT=1 \
-  --health-interval=2s --health-timeout=5s --health-start-period=0s --health-retries=2 \
-  "$IMAGE" >/dev/null
-for _ in $(seq 30); do
+for _ in $(seq 120); do
   status=$(docker inspect -f '{{.State.Health.Status}}' "$NAME-badport")
   [ "$status" = "unhealthy" ] && break
-  sleep 2
+  sleep 0.5
 done
 [ "$status" = "unhealthy" ] || fail "health with a wrong port is $status, expected unhealthy"
 running=$(docker inspect -f '{{.State.Running}}' "$NAME-badport")
