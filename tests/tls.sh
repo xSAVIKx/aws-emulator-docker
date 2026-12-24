@@ -46,10 +46,10 @@ start() {
     -e EMULATOR_TLS_NAMES="aws,aws.test,*.svc.test" -e EMULATOR_HTTP_PORT="$HTTP_PORT" \
     -v "$H/.aws/emulator:$H/.aws/emulator" -v "$H/.aws/emulator-ca:$H/.aws/emulator-ca" \
     "$IMAGE" -p "$PORT" >/dev/null
-  for _ in $(seq 90); do
+  for _ in $(seq 450); do
     [ -s "$D/tls-ca.pem" ] && return 0
     docker inspect -f '{{.State.Running}}' "$NAME" 2>/dev/null | grep -q true || fail "the container stopped"
-    sleep 1
+    sleep 0.2
   done
   fail "the TLS front end did not get ready"
 }
@@ -128,10 +128,10 @@ echo "$resp" | grep -q 000000000000 || fail "plain HTTP STS response: $resp"
 echo "plain HTTP: OK"
 
 echo "== Docker HEALTHCHECK"
-for _ in $(seq 30); do
+for _ in $(seq 120); do
   status=$(docker inspect -f '{{.State.Health.Status}}' "$NAME")
   [ "$status" = "healthy" ] && break
-  sleep 2
+  sleep 0.5
 done
 [ "$status" = "healthy" ] || fail "container health is $status"
 echo "container: $status"
@@ -174,10 +174,10 @@ docker run -d --name "$OWN" --network "$NET" --network-alias aws-own --memory=2g
   -e EMULATOR_TLS_NAMES=aws-own -e EMULATOR_TLS_CA_CERT=/ca/ca.pem -e EMULATOR_TLS_CA_KEY=/ca/ca-key.pem \
   -v "$OWN_DIR:/ca:ro" -v "$OWN_H/.aws/emulator:$OWN_H/.aws/emulator" \
   "$IMAGE" --bind 0.0.0.0 --port "$OWN_PORT" >/dev/null
-for _ in $(seq 90); do
+for _ in $(seq 450); do
   [ -s "$OWN_D/tls-ca.pem" ] && break
   docker inspect -f '{{.State.Running}}' "$OWN" 2>/dev/null | grep -q true || fail "the own-CA container stopped"
-  sleep 1
+  sleep 0.2
 done
 [ -s "$OWN_D/tls-ca.pem" ] || fail "the own-CA front end did not get ready"
 cmp -s "$OWN_D/tls-ca.pem" "$OWN_DIR/ca.pem" || fail "tls-ca.pem is not the CA from EMULATOR_TLS_CA_CERT"
