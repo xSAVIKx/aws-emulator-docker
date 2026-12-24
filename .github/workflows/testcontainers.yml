@@ -27,12 +27,42 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # A pull request that changes only the folders of some languages tests only those
+  # languages. A change to any other file, and each other event, tests all of them.
+  languages:
+    name: Select the languages
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: read
+    outputs:
+      langs: ${{ steps.select.outputs.langs }}
+    steps:
+      - id: select
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          all='["python","typescript","java","go","dotnet","rust"]'
+          langs=$all
+          if [ -n "$PR" ]; then
+            files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')
+            # Select a language for each file. A file without a language selects all.
+            langs=$(jq -Rnc --argjson all "$all" '
+              [inputs | (capture("^testcontainers/(?<l>[^/]+)/").l // "") as $l
+                | if ($all | index([$l])) then $l else $all[] end] as $hit
+              | if $hit == [] then $all else [$all[] | select(. as $l | $hit | index([$l]))] end' <<<"$files")
+          fi
+          echo "langs=$langs" | tee -a "$GITHUB_OUTPUT"
+
   test:
     name: ${{ matrix.lang }}
+    needs: languages
     strategy:
       fail-fast: false
       matrix:
-        lang: [python, typescript, java, go, dotnet, rust]
+        lang: ${{ fromJSON(needs.languages.outputs.langs) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -40,16 +70,19 @@ jobs:
       # an image built from the same commit, so a module and a change to the
       # entrypoint can land together.
       AWS_EMULATOR_IMAGE: ${{ inputs.image || (github.event_name == 'schedule' && 'ghcr.io/xsavikx/aws-emulator:latest') || 'aws-emulator:ci' }}
+      # Smaller debug data: a faster build and a smaller cache. A backtrace still
+      # shows the file and the line.
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - if: env.AWS_EMULATOR_IMAGE == 'aws-emulator:ci'
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # The default builder writes directly to the Docker daemon. A separate BuildKit
+      # container must compress, export and import the image.
       - name: Build the image
         if: env.AWS_EMULATOR_IMAGE == 'aws-emulator:ci'
-        run: docker buildx build --load -t aws-emulator:ci -f Dockerfile --cache-from type=gha,scope=amazonlinux-linux-amd64 .
+        run: docker buildx build --load -t aws-emulator:ci -f Dockerfile .
 
       - if: matrix.lang == 'python'
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
