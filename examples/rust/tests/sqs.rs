@@ -14,8 +14,8 @@ async fn sqs_send_receive_delete() {
 
     let test = async {
         let created = sqs.create_queue().queue_name(&name).send().await.expect("CreateQueue");
-        // The emulator returns an AWS-style URL, for example
-        // https://sqs.us-east-1.amazonaws.com/000000000000/<name>. Pass it back
+        // The emulator returns a URL with its local address, for example
+        // https://127.0.0.1:9297/000000000000/<name>. Pass it back
         // unchanged. The AWS SDK for Rust puts the QueueUrl only in the request
         // body. It sends the request to AWS_ENDPOINT_URL, not to the QueueUrl
         // host, so no extra setting is needed (unlike the JavaScript SDK).
