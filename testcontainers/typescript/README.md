@@ -83,8 +83,8 @@ it("creates a bucket", async () => {
   await s3.send(new CreateBucketCommand({ Bucket: "my-bucket" }));
 });
 
-// The emulator returns AWS-style queue URLs. This option keeps all SQS
-// requests on the emulator endpoint.
+// This option keeps all SQS requests on the emulator endpoint, not on the
+// host in the queue URL.
 const sqs = () => new SQSClient({ ...clientConfig(), useQueueUrlAsEndpoint: false });
 ```
 
@@ -92,7 +92,8 @@ Set `forcePathStyle: true` for S3. Without it, the SDK puts the bucket name
 in the host name, and that host does not resolve to the emulator.
 
 Set `useQueueUrlAsEndpoint: false` for SQS. Without it, the SDK sends requests
-to the host in the queue URL, which is real AWS.
+to the host in the queue URL. That host does not work from another container,
+and old emulator versions (for example 1.0.322) return the real AWS host.
 
 ### A child process or a tool that reads the environment
 

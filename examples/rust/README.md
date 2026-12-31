@@ -50,8 +50,8 @@ behavior.
 The endpoint guard in `tests/common/mod.rs` stops each test unless `AWS_ENDPOINT_URL` points
 to `127.0.0.1` or `localhost`.
 
-The emulator returns an AWS-style SQS `QueueUrl`, for example
-`https://sqs.us-east-1.amazonaws.com/000000000000/<name>`. The tests pass it back unchanged.
+The emulator returns an SQS `QueueUrl` with its local address, for example
+`https://127.0.0.1:9297/000000000000/<name>`. The tests pass it back unchanged.
 The AWS SDK for Rust sends SQS requests to `AWS_ENDPOINT_URL`, not to the `QueueUrl` host.
 Thus no extra setting is necessary.
 

@@ -65,8 +65,8 @@ NuGet, and the tests trust the emulator. Without `SSL_CERT_FILE`, the requests f
   Microsoft.Testing.Platform, which the .NET 10 `dotnet test` rejects in VSTest mode.
 - `CreateTable` returns `CREATING`. The AWS SDK for .NET v4 has no DynamoDB waiter. Thus
   the test polls `DescribeTable` until the table is `ACTIVE`.
-- The emulator returns SQS queue URLs with the host `sqs.us-east-1.amazonaws.com`. The test
-  passes the URL back unchanged. The AWS SDK for .NET v4 sends all SQS requests to
+- The emulator returns SQS queue URLs with its local address, for example
+  `https://127.0.0.1:9297/000000000000/<name>`. The test passes the URL back unchanged. The AWS SDK for .NET v4 sends all SQS requests to
   `AWS_ENDPOINT_URL`, not to the host in the queue URL. No extra setting is necessary.
   The receive step proves this: it returns the message that the test sent.
 - In SDK v4, an empty list in a response is `null`, not an empty list.

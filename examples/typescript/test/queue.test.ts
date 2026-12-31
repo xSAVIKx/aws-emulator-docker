@@ -24,8 +24,7 @@ describe("queue (SQS)", () => {
 
   it("creates a queue, sends, receives and deletes a message, and deletes the queue", async () => {
     const created = await sqs.send(new CreateQueueCommand({ QueueName: uniqueName() }));
-    // The emulator returns an AWS-style URL, for example
-    // https://sqs.us-east-1.amazonaws.com/000000000000/<name>.
+    // The emulator returns a URL like https://127.0.0.1:9297/000000000000/<name>.
     // Pass it back unchanged. The client sends every request to AWS_ENDPOINT_URL.
     queueUrl = created.QueueUrl;
     expect(queueUrl).toBeDefined();

@@ -2,9 +2,9 @@
 
 
 def test_send_receive_delete_message(sqs, unique_name):
-    # The emulator returns a URL like
-    # https://sqs.us-east-1.amazonaws.com/000000000000/<name>. Pass it back
-    # unchanged: Boto3 sends the request to AWS_ENDPOINT_URL, not to that host.
+    # The emulator returns a URL like https://127.0.0.1:9297/000000000000/<name>.
+    # Pass it back unchanged: Boto3 sends the request to AWS_ENDPOINT_URL, not to
+    # the host in the queue URL.
     queue_url = sqs.create_queue(QueueName=unique_name)["QueueUrl"]
     try:
         sqs.send_message(QueueUrl=queue_url, MessageBody="hello queue")

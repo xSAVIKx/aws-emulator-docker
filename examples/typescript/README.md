@@ -57,9 +57,15 @@ The endpoint guard stops the run if the host in `AWS_ENDPOINT_URL` is not
 the host name, for example `my-bucket.127.0.0.1` or `my-bucket.localhost`. That host
 does not resolve to the emulator, so the requests fail.
 
-**SQS: `useQueueUrlAsEndpoint: false`.** The emulator returns AWS-style queue URLs,
-for example `https://sqs.us-east-1.amazonaws.com/000000000000/<name>`. By default the
-SDK sends a request to the host in the queue URL. The SDK does not treat
-`AWS_ENDPOINT_URL` as an explicit endpoint for this check. Without the setting, the
-requests go to real AWS and fail with `InvalidClientTokenId`. With the setting, all
-requests go to the emulator.
+**SQS: `useQueueUrlAsEndpoint: false`.** By default the SDK sends a request to the host
+in the queue URL. The SDK does not treat `AWS_ENDPOINT_URL` as an explicit endpoint for
+this check. The emulator returns queue URLs with its local address, for example
+`https://127.0.0.1:9297/000000000000/<name>`. On the same host, SQS works without the
+setting. Without the setting, these cases fail:
+
+- The client is in another container: `127.0.0.1` is not the emulator, so the request
+  fails with `ECONNREFUSED`.
+- The emulator is an old version, for example 1.0.322. It returns the real AWS host, so
+  the request goes to real AWS and fails with `InvalidClientTokenId`.
+
+With the setting, all requests go to the emulator.
