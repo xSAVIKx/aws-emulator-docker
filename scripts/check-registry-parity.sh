@@ -39,11 +39,11 @@ digest_of() {
 
 # Read the digest and verify the signature of one image. Write the results to files.
 check_repo() {
-  local repo=$1 tag=$2 out=$3 digest
+  local repo=$1 tag=$2 out=$3 tuf=$4 digest
   digest=$(digest_of "$repo:$tag")
   printf '%s' "$digest" >"$out.digest"
   [ -n "$digest" ] || return 0
-  if cosign verify "$repo@$digest" \
+  if TUF_ROOT="$tuf" cosign verify "$repo@$digest" \
       --certificate-identity "$COSIGN_IDENTITY" \
       --certificate-oidc-issuer "$COSIGN_ISSUER" >/dev/null 2>"$out.err"; then
     echo ok >"$out.sig"
@@ -51,7 +51,10 @@ check_repo() {
 }
 
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+# One trust cache (TUF_ROOT) for each registry. Parallel cosign processes that share
+# the default cache in the home folder sometimes fail with "failed to persist metadata".
+tuf_root=$(mktemp -d)
+trap 'rm -rf "$work" "$tuf_root"' EXIT
 
 failed=0
 read -r -a repos <<<"$IMAGES"
@@ -63,7 +66,8 @@ for tag in "$@"; do
   # Ask the registries at the same time. The report below keeps the order.
   rm -f "$work"/*
   for i in "${!repos[@]}"; do
-    check_repo "${repos[$i]}" "$tag" "$work/$i" &
+    mkdir -p "$tuf_root/$i"
+    check_repo "${repos[$i]}" "$tag" "$work/$i" "$tuf_root/$i" &
   done
   wait
   for i in "${!repos[@]}"; do
