@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Build one guide page for each language in site/guides/<lang>/index.html.
+"""Build the guide pages in site/guides/<slug>/index.html.
 
 Usage: build-guides.py <repo> <site-dir>
 
 A guide page has the example README (examples/<lang>/README.md) and, when it
 exists, the Testcontainers module README (testcontainers/<lang>/README.md).
+A topic page (TOPICS) has one Markdown file from docs/.
 GitHub renders the Markdown through its /markdown API. The page uses the
 style and the script of site/index.html. The script also adds the guides to
 site/sitemap.xml. Set GH_TOKEN for a higher API rate limit.
@@ -30,6 +31,16 @@ LANGUAGES = [
     ("dotnet", "C# and .NET", "xUnit", "the AWS SDK for .NET", "Testcontainers for .NET"),
     ("rust", "Rust", "cargo test", "the AWS SDK for Rust", "testcontainers-rs"),
 ]
+
+# slug, short name for the navigation, source file, description. The title is the h1 of the file.
+TOPICS = [
+    ("other-containers", "Other containers", "docs/other-containers.md",
+     "Fix the AWS Emulator certificate error (hostname does not match, ERR_TLS_CERT_ALTNAME_INVALID) and "
+     "ECONNREFUSED when a client in another Docker container calls https://aws:9297."),
+]
+
+# The ids in the page template.
+PAGE_IDS = ("top", "theme", "content", "announce")
 
 
 def markdown(text, repo):
@@ -71,21 +82,49 @@ def demote(text):
     return "\n".join(out)
 
 
-def section(path, repo, root):
-    text = open(os.path.join(root, path), encoding="utf-8").read()
+def heading_ids(rendered, used):
+    """Give each heading an id in the same form as GitHub, so that links to a section work."""
+
+    def fix(match):
+        text = html.unescape(re.sub(r"<[^>]+>", "", match.group(3)))
+        slug = re.sub(r"[^\w\- ]", "", text.strip().lower()).replace(" ", "-")
+        n = used.get(slug, 0)
+        used[slug] = n + 1
+        slug = f"{slug}-{n}" if n else slug
+        return f'<h{match.group(1)} id="{html.escape(slug)}"{match.group(2)}>{match.group(3)}</h{match.group(1)}>'
+
+    return re.sub(r"<h([2-6])((?: (?!id=)[^>]*)?)>(.*?)</h\1>", fix, rendered, flags=re.S)
+
+
+def section(path, repo, root, used, text=None):
+    if text is None:
+        text = demote(open(os.path.join(root, path), encoding="utf-8").read())
     base = BLOB + os.path.dirname(path) + "/"
-    rendered = markdown(demote(absolute_links(text, base)), repo)
+    rendered = markdown(absolute_links(text, base), repo)
     # GitHub adds anchors with a "user-content-" prefix; keep plain ids.
     rendered = rendered.replace('id="user-content-', 'id="')
-    return rendered
+    # The "gfm" mode makes a <br> from each line break of the source, as in a comment.
+    rendered = re.sub(r"<br>\n?", "\n", rendered)
+    # The style of the site shows a table in .tablewrap as cards on a phone.
+    rendered = re.sub(r"</?markdown-accessiblity-table[^>]*>", "", rendered)
+    rendered = re.sub(r"<table.*?</table>", lambda m: f'<div class="tablewrap">{m.group(0)}</div>', rendered, flags=re.S)
+    return heading_ids(rendered, used)
 
 
-def page(lang, name, framework, sdk, tc_name, body, has_tc, style, script, theme_svg, github_svg):
+def language_page(lang, name, framework, sdk, tc_name, body, has_tc, *assets):
     title = f"Test AWS code in {name} with the AWS Emulator"
     desc = (f"Run {name} integration tests against local AWS APIs with the AWS Emulator Docker image: "
             f"{framework} and {sdk}" + (f", or {tc_name} with the AWS Emulator module" if has_tc else "")
             + ". STS, S3, DynamoDB, SQS, SNS and Secrets Manager without an AWS account.")
-    url = f"{SITE}guides/{lang}/"
+    intro = """<p>Start the emulator with the <a href="../../#quick-start">quick start</a>, or use the
+<a href="../../#github-action">GitHub Action</a> in CI.</p>"""
+    return page(lang, name, title, desc, f"{TREE}examples/{lang}", f"{name} example on GitHub",
+                f"<p>{html.escape(desc)}</p>\n{intro}\n{body}",
+                {"proficiencyLevel": "Beginner", "programmingLanguage": name}, *assets)
+
+
+def page(slug, name, title, desc, source, source_label, body, article, style, script, theme_svg, github_svg):
+    url = f"{SITE}guides/{slug}/"
     ld = {
         "@context": "https://schema.org",
         "@graph": [
@@ -96,11 +135,10 @@ def page(lang, name, framework, sdk, tc_name, body, has_tc, style, script, theme
                 "description": desc,
                 "url": url,
                 "inLanguage": "en",
-                "author": {"@id": SITE + "#author"},
+                "author": {"@type": "Person", "@id": "https://serhiichuk.dev/#person", "name": "Yurii Serhiichuk", "url": "https://serhiichuk.dev"},
                 "isPartOf": {"@id": SITE + "#website"},
-                "about": {"@id": SITE + "#image"},
-                "proficiencyLevel": "Beginner",
-                "programmingLanguage": name,
+                "about": {"@id": SITE + "#software"},
+                **article,
             },
             {
                 "@type": "BreadcrumbList",
@@ -113,8 +151,8 @@ def page(lang, name, framework, sdk, tc_name, body, has_tc, style, script, theme
         ],
     }
     others = " ".join(
-        f'<a href="../{s}/"{" aria-current=\"page\"" if s == lang else ""}>{html.escape("Go (Golang)" if s == "go" else n.split(" and ")[0])}</a>'
-        for s, n, *_ in LANGUAGES
+        f'<a href="../{s}/"{" aria-current=\"page\"" if s == slug else ""}>{html.escape("Go (Golang)" if s == "go" else n.split(" and ")[0])}</a>'
+        for s, n, *_ in LANGUAGES + TOPICS
     )
     e = html.escape
     return f"""<!doctype html>
@@ -161,7 +199,7 @@ def page(lang, name, framework, sdk, tc_name, body, has_tc, style, script, theme
     <a class="brand" href="../../" aria-label="aws-emulator-docker, home page"><img src="../../favicon.svg" width="28" height="28" alt=""><span>aws-emulator-docker</span></a>
     <div class="top-actions">
       <button class="icon-btn" id="theme" type="button" aria-label="Switch to light theme" title="Switch theme">{theme_svg}</button>
-      <a class="icon-btn" href="{TREE}examples/{lang}" aria-label="{e(name)} example on GitHub">{github_svg}</a>
+      <a class="icon-btn" href="{source}" aria-label="{e(source_label)}">{github_svg}</a>
     </div>
   </div>
   <nav class="sections" aria-label="Guides">
@@ -172,9 +210,6 @@ def page(lang, name, framework, sdk, tc_name, body, has_tc, style, script, theme
 <main class="wrap" id="content" tabindex="-1">
 <nav aria-label="Breadcrumb" class="muted"><a href="../../">AWS Emulator Docker Image</a> / <a href="../../#guides">Guides</a> / {e(name)}</nav>
 <h1>{e(title)}</h1>
-<p>{e(desc)}</p>
-<p>Start the emulator with the <a href="../../#quick-start">quick start</a>, or use the
-<a href="../../#github-action">GitHub Action</a> in CI.</p>
 {body}
 </main>
 
@@ -205,17 +240,33 @@ def main():
     github_svg = re.search(r'aria-label="Source on GitHub">(<svg.*?</svg>)', index, re.S).group(1)
     urls = []
     for lang, name, framework, sdk, tc_name in LANGUAGES:
-        parts = [section(f"examples/{lang}/README.md", repo, root)]
+        # The ids of the page template are in use already.
+        used = dict.fromkeys(PAGE_IDS, 1)
+        parts = [section(f"examples/{lang}/README.md", repo, root, used)]
         tc = f"testcontainers/{lang}/README.md"
         has_tc = os.path.exists(os.path.join(root, tc))
         if has_tc:
-            parts.append(section(tc, repo, root))
+            parts.append(section(tc, repo, root, used))
         out_dir = os.path.join(site, "guides", lang)
         os.makedirs(out_dir, exist_ok=True)
         with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
-            f.write(page(lang, name, framework, sdk, tc_name, "\n".join(parts), has_tc, style, script, theme_svg, github_svg))
+            f.write(language_page(lang, name, framework, sdk, tc_name, "\n".join(parts), has_tc, style, script, theme_svg, github_svg))
         urls.append(f"{SITE}guides/{lang}/")
         print(f"guides/{lang}/: {len(parts)} section(s)")
+
+    for slug, name, path, desc in TOPICS:
+        text = open(os.path.join(root, path), encoding="utf-8").read()
+        first, body = text.split("\n", 1)
+        if not first.startswith("# ") or "\n## " not in body:
+            sys.exit(f"{path}: the first line must be the h1, and the text must have h2 headings")
+        title = first[2:].strip()
+        out_dir = os.path.join(site, "guides", slug)
+        os.makedirs(out_dir, exist_ok=True)
+        with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
+            f.write(page(slug, name, title, desc, BLOB + path, "Source of this page on GitHub",
+                         section(path, repo, root, dict.fromkeys(PAGE_IDS, 1), body), {}, style, script, theme_svg, github_svg))
+        urls.append(f"{SITE}guides/{slug}/")
+        print(f"guides/{slug}/: {path}")
 
     sitemap_path = os.path.join(site, "sitemap.xml")
     sitemap = open(sitemap_path, encoding="utf-8").read()

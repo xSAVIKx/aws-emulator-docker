@@ -197,7 +197,9 @@ UID_GID=0:0 docker compose up
 The emulator certificate names only `localhost`, `127.0.0.1` and `::1`
 ([aws/aws-emulator#23](https://github.com/aws/aws-emulator/issues/23)). A client in another
 container that calls `https://aws:9297` therefore fails TLS validation. The image has an
-optional TLS front end for this case. Set one of these variables to turn it on:
+optional TLS front end for this case. [Fix AWS Emulator errors from another container](docs/other-containers.md)
+lists the exact error texts and the fix for each one. Set one of these variables to turn the
+front end on:
 
 | Variable | Effect |
 |---|---|
