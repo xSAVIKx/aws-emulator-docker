@@ -251,11 +251,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # A push takes 19 s (median of 210). One upload to GHCR stopped for 28 minutes.
+      # The time limit ends such an upload, and the next step tries again.
       - name: Push by digest
         id: build
         if: needs.resolve.outputs.publish == 'true'
+        timeout-minutes: 4
+        continue-on-error: true
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
+        with: &push_inputs
           context: .
           platforms: ${{ matrix.platform }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -271,12 +275,20 @@ jobs:
           provenance: mode=max
           sbom: true
 
+      - name: Push by digest (second try)
+        id: build_retry
+        if: needs.resolve.outputs.publish == 'true' && steps.build.outcome != 'success'
+        timeout-minutes: 10
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with: *push_inputs
+
       - name: Export digest
         if: needs.resolve.outputs.publish == 'true'
         shell: bash
         env:
-          DIGEST: ${{ steps.build.outputs.digest }}
+          DIGEST: ${{ steps.build.outcome == 'success' && steps.build.outputs.digest || steps.build_retry.outputs.digest }}
         run: |
+          [ -n "$DIGEST" ] || { echo "::error::The push gave no digest."; exit 1; }
           mkdir -p "$RUNNER_TEMP/digests"
           touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
 
