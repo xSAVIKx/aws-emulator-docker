@@ -72,10 +72,10 @@ depends on the emulator version, and it does not work in another container:
 - Version 1.0.1534 returns `https://sqs.us-east-1.localhost:9297/000000000000/my-queue`. The
   request fails with `ENOTFOUND`. Where that name resolves, the request fails with
   `ERR_TLS_CERT_ALTNAME_INVALID`. This version has the same problem on the same host.
-- Version 1.0.1523 returns `https://127.0.0.1:9297/000000000000/my-queue`. The request fails
+- Versions 1.0.1523 and 1.0.1538 return `https://127.0.0.1:9297/000000000000/my-queue`. The request fails
   with `ECONNREFUSED`.
 
-Set this option. It works with both versions:
+Set this option. It works with all these versions:
 
 ```ts
 const sqs = new SQSClient({ useQueueUrlAsEndpoint: false });
@@ -84,6 +84,6 @@ const sqs = new SQSClient({ useQueueUrlAsEndpoint: false });
 ## More information
 
 The errors and the fixes were tested on 2026-12-31 with emulator 1.0.1528. The SQS errors were
-tested again on 2027-01-01 with emulator 1.0.1534. The README has
+tested again on 2027-01-01 with emulator 1.0.1534 and 1.0.1538. The README has
 all settings and limits of the front end:
 [Call it from other containers](../README.md#call-it-from-other-containers).
