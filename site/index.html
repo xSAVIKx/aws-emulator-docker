@@ -389,7 +389,7 @@ footer{border-top:1px solid var(--line);margin-top:64px;padding:24px 0 40px;colo
 <section class="hero">
   <span class="badge">Upstream version <b id="ver">__VERSION__</b> · linux/amd64 · linux/arm64 · Amazon Linux, Debian and distroless</span>
   <h1>The <span>AWS Emulator</span>, ready to run in Docker.</h1>
-  <p class="lead">AWS does not publish a prebuilt image of its local AWS API emulator. This project builds one, tests it on both architectures, signs it, and publishes it to three registries. A workflow checks for a new upstream release every hour and publishes a new image in about one to two hours.</p>
+  <p class="lead">AWS does not publish a prebuilt image of its local AWS API emulator. This project builds one, tests it on both architectures, signs it, and publishes it to three registries. A workflow checks for a new upstream release several times a day and usually publishes a new image in 3 to 7 hours.</p>
   <p class="muted" style="margin:0 0 8px">A quick health check only. For SDK use, follow the <a href="#quick-start">quick start</a>.</p>
   <pre><code>docker run --rm -p 127.0.0.1:9297:9297 ghcr.io/xsavikx/aws-emulator</code><button class="copy" type="button" aria-label="Copy code to clipboard">Copy</button></pre>
   <div class="btns">

@@ -14,9 +14,8 @@ You can run the image immediately. You do not build it first.
 AWS does not publish a prebuilt image. The
 [official guide](https://docs.aws.amazon.com/emulator/latest/userguide/getting-started-docker.html)
 tells you to build one yourself. This project builds that image, tests it, signs it, and
-publishes it for you. A scheduled workflow checks for a new upstream release every hour.
-After a new upstream release, the workflow usually publishes a new image in about one to two
-hours.
+publishes it for you. A scheduled workflow checks for a new upstream release several times a
+day. It usually publishes a new image in 3 to 7 hours after an upstream release.
 
 A blog post about `docker run`, Compose, GitHub Actions and known problems:
 [Running AWS Emulator in Docker, on any arch, in CI](https://serhiichuk.dev/blog/aws-emulator-container-image/)

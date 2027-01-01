@@ -2,7 +2,7 @@
 
 > Unofficial, signed, multi-arch (linux/amd64, linux/arm64) container image of the AWS Emulator (https://github.com/aws/aws-emulator), a local emulator of the AWS APIs. Current upstream version: __VERSION__. Maintained by Yurii Serhiichuk (https://serhiichuk.dev). Not affiliated with Amazon Web Services.
 
-AWS does not publish a prebuilt image. This project builds one from the pinned upstream RPM or DEB package. The build checks the package signature. The project tests the image on both architectures. It signs the image with cosign and adds an SBOM and SLSA provenance. A workflow checks for a new upstream release every hour. It publishes a new image in about one to two hours.
+AWS does not publish a prebuilt image. This project builds one from the pinned upstream RPM or DEB package. The build checks the package signature. The project tests the image on both architectures. It signs the image with cosign and adds an SBOM and SLSA provenance. A workflow checks for a new upstream release several times a day. It usually publishes a new image in 3 to 7 hours.
 
 ## Images
 
