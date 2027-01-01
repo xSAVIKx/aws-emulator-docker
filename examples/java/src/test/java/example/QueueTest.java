@@ -41,7 +41,7 @@ class QueueTest {
 
     @Test
     void sendReceiveAndDeleteAMessage() {
-        // The emulator returns a URL like https://127.0.0.1:9297/000000000000/<name>.
+        // The host in the queue URL depends on the emulator version.
         // Use it as an identifier and give it back unchanged. The SDK still sends the request
         // to AWS_ENDPOINT_URL.
         queueUrl = sqs.createQueue(b -> b.queueName(Emulator.uniqueName())).queueUrl();

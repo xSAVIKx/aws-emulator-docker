@@ -59,8 +59,8 @@ secret=$(awk -F' *= *' '$1=="aws_secret_access_key"{print $2}' "$RUN_DIR/emulato
 url=$(curl -sf --cacert "$RUN_DIR/ca.pem" --aws-sigv4 "aws:amz:us-east-1:sqs" --user "$key:$secret" \
   -H 'Content-Type: application/x-amz-json-1.0' -H 'X-Amz-Target: AmazonSQS.CreateQueue' \
   -d '{"QueueName":"doc-facts"}' "https://127.0.0.1:$PORT/" | jq -r .QueueUrl)
-check "SQS queue URL" "https://127.0.0.1:$PORT/000000000000/doc-facts" "$url" \
-  "the SQS texts in site/index.html, site/llms.txt, examples/ and testcontainers/typescript/README.md"
+check "SQS queue URL" "https://sqs.us-east-1.localhost:$PORT/000000000000/doc-facts" "$url" \
+  "the SQS texts in site/index.html, site/llms.txt and examples/typescript/README.md"
 
 names=$(openssl s_client -connect "127.0.0.1:$PORT" </dev/null 2>/dev/null \
   | openssl x509 -noout -ext subjectAltName | grep -oE '(DNS|IP Address):[^, ]+' | LC_ALL=C sort | paste -sd' ')

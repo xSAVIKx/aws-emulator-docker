@@ -92,8 +92,8 @@ Set `forcePathStyle: true` for S3. Without it, the SDK puts the bucket name
 in the host name, and that host does not resolve to the emulator.
 
 Set `useQueueUrlAsEndpoint: false` for SQS. Without it, the SDK sends requests
-to the host in the queue URL. That host does not work from another container,
-and old emulator versions (for example 1.0.322) return the real AWS host.
+to the host in the queue URL. That host depends on the emulator version, and a
+client cannot rely on it.
 
 ### A child process or a tool that reads the environment
 

@@ -38,9 +38,8 @@ export function s3Client(): S3Client {
  *
  * By default the JavaScript SDK sends a request to the host of the QueueUrl
  * when that host differs from the endpoint that it resolved. The SDK does not
- * count AWS_ENDPOINT_URL as an explicit endpoint here. The emulator returns
- * https://127.0.0.1:<port>/000000000000/<name>, which does not work from
- * another container. Old versions, for example 1.0.322, return the real AWS host.
+ * count AWS_ENDPOINT_URL as an explicit endpoint here. The host in the queue
+ * URL depends on the emulator version, and a client cannot rely on it.
  * useQueueUrlAsEndpoint: false keeps all requests on the emulator.
  */
 export function sqsClient(): SQSClient {
