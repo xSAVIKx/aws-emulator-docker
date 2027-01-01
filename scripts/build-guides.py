@@ -36,7 +36,7 @@ LANGUAGES = [
 TOPICS = [
     ("other-containers", "Other containers", "docs/other-containers.md",
      "Fix the AWS Emulator certificate error (hostname does not match, ERR_TLS_CERT_ALTNAME_INVALID) and "
-     "ECONNREFUSED when a client in another Docker container calls https://aws:9297."),
+     "ENOTFOUND or ECONNREFUSED when a client in another Docker container calls https://aws:9297."),
 ]
 
 # The ids in the page template.

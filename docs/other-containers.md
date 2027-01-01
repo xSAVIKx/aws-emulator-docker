@@ -15,7 +15,8 @@ name. Then give the client the file `tls-ca.pem`. You do not turn off TLS verifi
 | `ERR_TLS_CERT_ALTNAME_INVALID Hostname/IP does not match certificate's altnames: Host: aws. is not in the cert's altnames` | Node.js, AWS SDK for JavaScript v3 | [Add the service name to the certificate](#add-the-service-name-to-the-certificate) |
 | `SSL: no alternative certificate subject name matches target hostname 'aws'` | curl | [Add the service name to the certificate](#add-the-service-name-to-the-certificate) |
 | `Could not connect to the endpoint URL: "https://127.0.0.1:9297/"` | AWS CLI | [Do not use 127.0.0.1](#could-not-connect-to-127001) |
-| `connect ECONNREFUSED 127.0.0.1:9297` for SQS calls only | AWS SDK for JavaScript v3 | [Set useQueueUrlAsEndpoint](#sqs-calls-fail-with-econnrefused) |
+| `getaddrinfo ENOTFOUND sqs.us-east-1.localhost` for SQS calls only | AWS SDK for JavaScript v3 | [Set useQueueUrlAsEndpoint](#sqs-calls-fail-with-enotfound-or-econnrefused) |
+| `connect ECONNREFUSED 127.0.0.1:9297` for SQS calls only | AWS SDK for JavaScript v3 | [Set useQueueUrlAsEndpoint](#sqs-calls-fail-with-enotfound-or-econnrefused) |
 
 ## Add the service name to the certificate
 
@@ -63,11 +64,18 @@ service name, as in the Compose file above. As an alternative, share the network
 emulator: set `network_mode: "service:aws"` on the client. Then `https://127.0.0.1:9297` and
 `ca.pem` work without `EMULATOR_TLS_NAMES`.
 
-## SQS calls fail with ECONNREFUSED
+## SQS calls fail with ENOTFOUND or ECONNREFUSED
 
-The emulator returns queue URLs with its local address, for example
-`https://127.0.0.1:9297/000000000000/my-queue`. The AWS SDK for JavaScript v3 sends SQS
-requests to the host in the queue URL, so they fail in another container. Set this option:
+The AWS SDK for JavaScript v3 sends SQS requests to the host in the queue URL. That host
+depends on the emulator version, and it does not work in another container:
+
+- Version 1.0.1534 returns `https://sqs.us-east-1.localhost:9297/000000000000/my-queue`. The
+  request fails with `ENOTFOUND`. Where that name resolves, the request fails with
+  `ERR_TLS_CERT_ALTNAME_INVALID`. This version has the same problem on the same host.
+- Version 1.0.1523 returns `https://127.0.0.1:9297/000000000000/my-queue`. The request fails
+  with `ECONNREFUSED`.
+
+Set this option. It works with both versions:
 
 ```ts
 const sqs = new SQSClient({ useQueueUrlAsEndpoint: false });
@@ -75,6 +83,7 @@ const sqs = new SQSClient({ useQueueUrlAsEndpoint: false });
 
 ## More information
 
-The errors and the fixes were tested on 2026-12-31 with emulator 1.0.1528. The README has
+The errors and the fixes were tested on 2026-12-31 with emulator 1.0.1528. The SQS errors were
+tested again on 2027-01-01 with emulator 1.0.1534. The README has
 all settings and limits of the front end:
 [Call it from other containers](../README.md#call-it-from-other-containers).
