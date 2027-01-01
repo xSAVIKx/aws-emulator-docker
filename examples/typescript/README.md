@@ -64,7 +64,7 @@ setting, the result also depends on the version:
 
 - Version 1.0.1534 returns `https://sqs.us-east-1.localhost:<port>/...`. The request fails
   with `ENOTFOUND`, or with `ERR_TLS_CERT_ALTNAME_INVALID` where that name resolves.
-- Version 1.0.1523 returns `https://127.0.0.1:<port>/...`. The request fails with
+- Versions 1.0.1523 and 1.0.1538 return `https://127.0.0.1:<port>/...`. The request fails with
   `ECONNREFUSED` from another container.
 - Version 1.0.322 returns the real AWS host. The request goes to real AWS and fails with
   `InvalidClientTokenId`.

@@ -59,7 +59,15 @@ secret=$(awk -F' *= *' '$1=="aws_secret_access_key"{print $2}' "$RUN_DIR/emulato
 url=$(curl -sf --cacert "$RUN_DIR/ca.pem" --aws-sigv4 "aws:amz:us-east-1:sqs" --user "$key:$secret" \
   -H 'Content-Type: application/x-amz-json-1.0' -H 'X-Amz-Target: AmazonSQS.CreateQueue' \
   -d '{"QueueName":"doc-facts"}' "https://127.0.0.1:$PORT/" | jq -r .QueueUrl)
-check "SQS queue URL" "https://sqs.us-east-1.localhost:$PORT/000000000000/doc-facts" "$url" \
+# The host changes between emulator versions, in both directions. The docs name these three
+# forms. Another form is a new fact.
+case "$url" in
+  "https://127.0.0.1:$PORT/000000000000/doc-facts" | \
+  "https://sqs.us-east-1.localhost:$PORT/000000000000/doc-facts" | \
+  "https://sqs.us-east-1.amazonaws.com/000000000000/doc-facts") known="$url" ;;
+  *) known="one of the three documented forms" ;;
+esac
+check "SQS queue URL" "$known" "$url" \
   "the SQS texts in site/index.html, site/llms.txt and examples/typescript/README.md"
 
 names=$(openssl s_client -connect "127.0.0.1:$PORT" </dev/null 2>/dev/null \
