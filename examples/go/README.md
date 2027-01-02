@@ -56,7 +56,7 @@ reads these variables, which `with-emulator.sh` sets:
   its resources with `t.Cleanup`, also when it fails.
 - `CreateTable` returns the status `CREATING`. The test uses
   `dynamodb.NewTableExistsWaiter` to wait for `ACTIVE`.
-- SQS returns queue URLs like `https://sqs.us-east-1.amazonaws.com/000000000000/<name>`.
+- The host in an SQS queue URL depends on the emulator version.
   The test passes the URL back unchanged. The Go SDK does not use the host of the queue
   URL as the endpoint. It sends every SQS request to `AWS_ENDPOINT_URL`, so you need no
   extra setting. (The request log shows `Host: 127.0.0.1:<port>` for all SQS calls.)

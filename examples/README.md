@@ -71,10 +71,10 @@ environment variables, which the start script sets:
 Three rules apply in every language:
 
 - S3 uses path-style addresses (`forcePathStyle`), because the endpoint is an IP address.
-- SQS calls must go to the emulator. The emulator returns queue URLs with the real AWS
-  host (`https://sqs.us-east-1.amazonaws.com/000000000000/<name>`). Some SDKs send the
-  request to the host in the queue URL. The AWS SDK for JavaScript v3 does this, so the
-  TypeScript example sets `useQueueUrlAsEndpoint: false`.
+- SQS calls must go to the emulator. The emulator selects the host in the queue URL, and that
+  host is different in different emulator versions. Do not connect to it. Use the queue URL
+  only as an identifier. The AWS SDK for JavaScript v3 sends requests to the host in the
+  queue URL, so the TypeScript example sets `useQueueUrlAsEndpoint: false`.
 - Each test suite stops at once if `AWS_ENDPOINT_URL` does not point to `127.0.0.1` or
   `localhost`. This guard prevents a run against a real AWS account.
 

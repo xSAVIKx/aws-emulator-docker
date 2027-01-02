@@ -36,12 +36,10 @@ export function s3Client(): S3Client {
 /**
  * Make an SQS client that sends every request to AWS_ENDPOINT_URL.
  *
- * The emulator returns AWS-style queue URLs, for example
- * https://sqs.us-east-1.amazonaws.com/000000000000/<name>. By default the
- * JavaScript SDK sends a request to the host of the QueueUrl when that host
- * differs from the endpoint that it resolved. The SDK does not count
- * AWS_ENDPOINT_URL as an explicit endpoint here, so without this option the
- * requests go to real AWS and fail with InvalidClientTokenId.
+ * By default the JavaScript SDK sends a request to the host of the QueueUrl
+ * when that host differs from the endpoint that it resolved. The SDK does not
+ * count AWS_ENDPOINT_URL as an explicit endpoint here. The host in the queue
+ * URL depends on the emulator version, and a client cannot rely on it.
  * useQueueUrlAsEndpoint: false keeps all requests on the emulator.
  */
 export function sqsClient(): SQSClient {

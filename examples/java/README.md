@@ -69,7 +69,7 @@ public CA, and Maven fails on downloads with `PKIX path building failed`.
   `ResourceInUseException` ("Table is being deleted"). The test waits with
   `waitUntilTableNotExists` and the clean-up step does not delete the table again.
 - The default DynamoDB waiter polls every 20 seconds. The test polls every second.
-- `CreateQueue` returns a URL like `https://sqs.us-east-1.amazonaws.com/000000000000/<name>`.
+- `CreateQueue` returns a URL. Its host depends on the emulator version.
   The tests give this URL back unchanged. The AWS SDK for Java 2.x sends every SQS request
   to `AWS_ENDPOINT_URL` and uses the queue URL as a parameter only. It does not send
   requests to the URL host. (The AWS SDK for JavaScript v3 does, unless you set
