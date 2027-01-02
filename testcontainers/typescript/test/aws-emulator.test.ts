@@ -85,8 +85,8 @@ describe("AwsEmulatorContainer", () => {
   });
 
   it("SQS creates a queue, sends and receives one message", async () => {
-    // The emulator returns AWS-style queue URLs. useQueueUrlAsEndpoint:
-    // false keeps every request on the emulator endpoint.
+    // useQueueUrlAsEndpoint: false keeps every request on the emulator
+    // endpoint, not on the host in the queue URL.
     const sqs = new SQSClient({ ...clientConfig(container), useQueueUrlAsEndpoint: false });
     let queueUrl: string | undefined;
     try {

@@ -12,9 +12,11 @@ on:
       - ".github/workflows/examples.yml"
       - ".github/workflows/docs-check.yml"
       - "scripts/check-doc-versions.py"
+      - "scripts/check-doc-facts.sh"
   pull_request:
     paths: *docs_paths
-  # New releases of the referenced actions make the docs old without a change here.
+  # New releases of the referenced actions and of the emulator make the docs old without
+  # a change here.
   schedule:
     - cron: "37 7 * * 1"
   workflow_dispatch:
@@ -45,6 +47,16 @@ jobs:
         run: |
           python3 scripts/check-doc-versions.py README.md examples/README.md examples/*/README.md \
             site/index.html site/llms.txt run-aws-emulator/README.md run-aws-emulator/llms.txt
+
+  facts:
+    name: Facts in the docs equal the published image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ./scripts/check-doc-facts.sh
 
   script-copy:
     name: Local start-emulator.sh equals the pinned action release

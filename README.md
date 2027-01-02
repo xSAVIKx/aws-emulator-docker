@@ -14,9 +14,8 @@ You can run the image immediately. You do not build it first.
 AWS does not publish a prebuilt image. The
 [official guide](https://docs.aws.amazon.com/emulator/latest/userguide/getting-started-docker.html)
 tells you to build one yourself. This project builds that image, tests it, signs it, and
-publishes it for you. A scheduled workflow checks for a new upstream release every hour.
-After a new upstream release, the workflow usually publishes a new image in about one to two
-hours.
+publishes it for you. A scheduled workflow checks for a new upstream release several times a
+day. It usually publishes a new image in 3 to 7 hours after an upstream release.
 
 A blog post about `docker run`, Compose, GitHub Actions and known problems:
 [Running AWS Emulator in Docker, on any arch, in CI](https://serhiichuk.dev/blog/aws-emulator-container-image/)
@@ -47,24 +46,22 @@ Windows, SDKs and Compose, see [Run it step by step](#run-it-step-by-step).
 ### Compared with the image from the AWS guide
 
 The [AWS guide](https://docs.aws.amazon.com/emulator/latest/userguide/getting-started-docker.html)
-tells you to build the image yourself. This project gives you a built image that is also smaller.
-The sizes are for `linux/amd64`, uncompressed:
+tells you to build the image yourself. This project gives you a built image. The guide's build
+does not check the package signature and runs no tests. This project checks the AWS signature
+on each package, tests each image, and signs it. See [Supply chain](#supply-chain).
+
+The sizes are about the same, because the emulator is most of the image. For `linux/amd64`,
+uncompressed:
 
 | Image | Size |
 |---|---|
 | Built with the Dockerfile from the AWS guide | 1.86 GB |
-| This project, Amazon Linux (default) | 1.49 GB |
-| This project, Debian | 1.48 GB |
-| This project, distroless | 1.39 GB |
+| This project, Amazon Linux (default) | 1.87 GB |
+| This project, Debian | 1.87 GB |
+| This project, distroless | 1.79 GB |
 
-The guide's Dockerfile uses `ADD` for the RPM package. The `rm` in the next step does not
-remove the 180 MB package from the image, because the package stays in the `ADD` layer.
-This project mounts the package only for the install step. Measured on 2026-11-14 with
-emulator 1.0.367 (guide) and 1.0.366 (this project).
-
-The guide's image also does not check the package signature and runs no tests. This project
-checks the AWS signature on each package, tests each image, and signs it. See
-[Supply chain](#supply-chain).
+Measured on 2026-12-31 with emulator 1.0.1528. The size grows with the emulator: version
+1.0.366 had 1.49 GB in the default variant.
 
 ## Images
 
