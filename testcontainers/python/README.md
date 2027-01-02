@@ -139,7 +139,7 @@ The access methods work only after the container starts. Before the start, they 
 
 - **Image.** The default image is `ghcr.io/xsavikx/aws-emulator:latest`. Give another image as
   the first argument.
-- **TLS names.** The certificate always has `localhost`, `*.localhost`, `127.0.0.1`, `::1`, the
+- **TLS names.** The certificate always has `localhost`, `*.localhost`, `000000000000.localhost`, `127.0.0.1`, `::1`, the
   host name and the IP addresses of the container. The module adds the Testcontainers host, the
   network aliases of the container and the names from `tls_names` or `with_tls_names()`. Add a
   name when a client reaches the container by a name that the module does not know.

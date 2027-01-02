@@ -9,7 +9,7 @@ scenarios in the [examples README](../README.md#scenarios).
 
 - Docker.
 - Go 1.25 or later. The `go` directive in `go.mod` sets the minimum version. The
-  `toolchain` directive selects the newest Go 1.25 patch release when your Go is older.
+  `toolchain` directive names the Go 1.25 patch release that Go uses when your Go is older.
 
 ## Run
 
