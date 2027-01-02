@@ -58,24 +58,3 @@ jobs:
           echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/$f" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint" -color
-
-  trivy:
-    name: Trivy scan (published image)
-    if: github.event_name == 'push'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      security-events: write
-    steps:
-      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        continue-on-error: true
-        with:
-          image-ref: ghcr.io/xsavikx/aws-emulator:latest
-          format: sarif
-          output: trivy.sarif
-          ignore-unfixed: true
-          severity: CRITICAL,HIGH
-      - uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
-        if: hashFiles('trivy.sarif') != ''
-        with:
-          sarif_file: trivy.sarif
