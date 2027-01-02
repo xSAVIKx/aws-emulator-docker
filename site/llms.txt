@@ -63,6 +63,7 @@ aws sts get-caller-identity   # Account 000000000000
 - [Go guide](https://xsavikx.github.io/aws-emulator-docker/guides/go/): go test and the AWS SDK for Go v2, Testcontainers module
 - [C# and .NET guide](https://xsavikx.github.io/aws-emulator-docker/guides/dotnet/): xUnit and the AWS SDK for .NET, Testcontainers module
 - [Rust guide](https://xsavikx.github.io/aws-emulator-docker/guides/rust/): cargo test and the AWS SDK for Rust, Testcontainers module
+- [Fix errors from another container](https://xsavikx.github.io/aws-emulator-docker/guides/other-containers/): `ERR_TLS_CERT_ALTNAME_INVALID`, "hostname 'aws' doesn't match", `ENOTFOUND sqs.us-east-1.localhost`, and `ECONNREFUSED` with Docker Compose
 - [Source repository](https://github.com/xSAVIKx/aws-emulator-docker): Dockerfiles, CI, tests
 - [Examples](https://github.com/xSAVIKx/aws-emulator-docker/tree/main/examples): Python pytest, TypeScript Vitest, Java JUnit 5, Go, C# xUnit, Rust
 - [Running AWS Emulator in Docker, on any arch, in CI](https://serhiichuk.dev/blog/aws-emulator-container-image/): blog post about docker run, Compose, GitHub Actions and known problems
