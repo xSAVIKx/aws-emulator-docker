@@ -2,7 +2,7 @@
 
 > Unofficial, signed, multi-arch (linux/amd64, linux/arm64) container image of the AWS Emulator (https://github.com/aws/aws-emulator), a local emulator of the AWS APIs. Current upstream version: __VERSION__. Maintained by Yurii Serhiichuk (https://serhiichuk.dev). Not affiliated with Amazon Web Services.
 
-AWS does not publish a prebuilt image. This project builds one from the pinned upstream RPM or DEB package. The build checks the package signature. The project tests the image on both architectures. It signs the image with cosign and adds an SBOM and SLSA provenance. A workflow checks for a new upstream release every hour. It publishes a new image in about one to two hours.
+AWS does not publish a prebuilt image. This project builds one from the pinned upstream RPM or DEB package. The build checks the package signature. The project tests the image on both architectures. It signs the image with cosign and adds an SBOM and SLSA provenance. A workflow checks for a new upstream release several times a day. It usually publishes a new image in 3 to 7 hours.
 
 ## Images
 
@@ -42,10 +42,10 @@ aws sts get-caller-identity   # Account 000000000000
 - TLS uses a self-signed CA (`ca.pem`) that is new at each start. Node.js needs NODE_EXTRA_CA_CERTS; Rust and .NET need SSL_CERT_FILE; Java needs a truststore.
 - Rootless Docker: use `--user 0:0`. Podman: `--userns=keep-id`.
 - Use 127.0.0.1, not localhost, and path-style S3 addresses.
-- AWS SDK for JavaScript v3: set `useQueueUrlAsEndpoint: false` on SQSClient, or SQS requests go to real AWS.
+- AWS SDK for JavaScript v3: set `useQueueUrlAsEndpoint: false` on SQSClient. The SDK sends SQS requests to the host in the queue URL, and that host depends on the emulator version. 1.0.1534 returns `https://sqs.us-east-1.localhost:<port>/...`, which fails with ENOTFOUND. 1.0.1523 and 1.0.1538 return `https://127.0.0.1:<port>/...`, which fails with ECONNREFUSED from another container. 1.0.322 returned the real AWS host.
 - Other containers: the emulator certificate names only localhost, 127.0.0.1 and ::1. Set `EMULATOR_TLS_NAMES=aws` to add a service name; the image then serves a certificate from its own CA and writes the CA to `~/.aws/emulator/<port>/tls-ca.pem`. `EMULATOR_HTTP_PORT` adds a plain HTTP port. See https://github.com/xSAVIKx/aws-emulator-docker#call-it-from-other-containers.
 - All state is in memory. Give the container 2 GiB.
-- Image size (linux/amd64, uncompressed): about 1.49 GB (Amazon Linux), 1.48 GB (Debian), 1.39 GB (distroless). The image from the Dockerfile in the AWS guide is about 1.86 GB.
+- Image size (linux/amd64, uncompressed): about 1.87 GB (Amazon Linux), 1.87 GB (Debian), 1.79 GB (distroless). The image from the Dockerfile in the AWS guide has about the same size (1.86 GB).
 - The signatures prove where the binary and the image come from. They do not prove that the emulator code is free of defects. Use it for tests only, without real AWS credentials.
 - Verify the signature: `cosign verify ghcr.io/xsavikx/aws-emulator:latest --certificate-identity 'https://github.com/xSAVIKx/aws-emulator-docker/.github/workflows/release.yml@refs/heads/main' --certificate-oidc-issuer https://token.actions.githubusercontent.com` (cosign v3 or later).
 
@@ -63,6 +63,7 @@ aws sts get-caller-identity   # Account 000000000000
 - [Go guide](https://xsavikx.github.io/aws-emulator-docker/guides/go/): go test and the AWS SDK for Go v2, Testcontainers module
 - [C# and .NET guide](https://xsavikx.github.io/aws-emulator-docker/guides/dotnet/): xUnit and the AWS SDK for .NET, Testcontainers module
 - [Rust guide](https://xsavikx.github.io/aws-emulator-docker/guides/rust/): cargo test and the AWS SDK for Rust, Testcontainers module
+- [Fix errors from another container](https://xsavikx.github.io/aws-emulator-docker/guides/other-containers/): `ERR_TLS_CERT_ALTNAME_INVALID`, "hostname 'aws' doesn't match", `ENOTFOUND sqs.us-east-1.localhost`, and `ECONNREFUSED` with Docker Compose
 - [Source repository](https://github.com/xSAVIKx/aws-emulator-docker): Dockerfiles, CI, tests
 - [Examples](https://github.com/xSAVIKx/aws-emulator-docker/tree/main/examples): Python pytest, TypeScript Vitest, Java JUnit 5, Go, C# xUnit, Rust
 - [Running AWS Emulator in Docker, on any arch, in CI](https://serhiichuk.dev/blog/aws-emulator-container-image/): blog post about docker run, Compose, GitHub Actions and known problems

@@ -16,9 +16,9 @@ func TestQueue(t *testing.T) {
 
 	created, err := client.CreateQueue(ctx, &sqs.CreateQueueInput{QueueName: aws.String(uniqueName(t))})
 	require.NoError(t, err)
-	// The emulator returns an AWS-style URL, for example
-	// https://sqs.us-east-1.amazonaws.com/000000000000/<name>. The SDK still
-	// sends the request to AWS_ENDPOINT_URL, so pass the URL back unchanged.
+	// The host in the queue URL depends on the emulator version.
+	// The SDK sends the request to AWS_ENDPOINT_URL, not to the host in the queue
+	// URL, so pass the URL back unchanged.
 	queueURL := created.QueueUrl
 	t.Cleanup(func() {
 		_, _ = client.DeleteQueue(cleanupContext(), &sqs.DeleteQueueInput{QueueUrl: queueURL})

@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels the old run. Each other run has its own group.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   lint:
     runs-on: ubuntu-24.04
@@ -29,7 +34,7 @@ jobs:
         with:
           dockerfile: Dockerfile.distroless
       - name: ShellCheck
-        run: shellcheck healthcheck.sh tests/smoke.sh tests/tls.sh examples/*.sh examples/*/run-tests.sh .github/actions/aws-emulator/start-emulator.sh scripts/check-registry-parity.sh
+        run: shellcheck healthcheck.sh tests/smoke.sh tests/tls.sh examples/*.sh examples/*/run-tests.sh .github/actions/aws-emulator/start-emulator.sh scripts/check-registry-parity.sh scripts/check-doc-facts.sh
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: entrypoint/go.mod

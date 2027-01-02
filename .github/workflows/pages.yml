@@ -9,6 +9,7 @@ on:
       - "examples/README.md"
       - "examples/*/README.md"
       - "testcontainers/*/README.md"
+      - "docs/**"
       - "scripts/build-guides.py"
       - "scripts/build-llms-full.py"
       - "scripts/render-releases.py"
