@@ -494,6 +494,44 @@ jobs:
             latest debian distroless | tee parity.txt
           { echo "### Registry parity"; echo '```'; cat parity.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
+  scan:
+    name: Trivy scan (${{ matrix.variant }})
+    needs: [resolve, publish]
+    if: needs.resolve.outputs.publish == 'true' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: amazonlinux
+            suffix: ""
+          - variant: debian
+            suffix: "-debian"
+          - variant: distroless
+            suffix: "-distroless"
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      # A finding or a scan error does not fail the publish. The findings go to code scanning.
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        continue-on-error: true
+        with:
+          image-ref: ${{ env.GHCR_IMAGE }}:${{ needs.resolve.outputs.upstream_version }}${{ matrix.suffix }}
+          format: sarif
+          output: trivy.sarif
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+      - uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        if: hashFiles('trivy.sarif') != ''
+        with:
+          sarif_file: trivy.sarif
+          # One category for each variant. Without it, the last upload replaces the others.
+          category: trivy-${{ matrix.variant }}
+      - name: Warn when there is no scan result
+        if: hashFiles('trivy.sarif') == ''
+        run: echo "::warning::Trivy gave no result for ${{ matrix.variant }}."
+
   release:
     name: GitHub release notes
     needs: [resolve, publish]
