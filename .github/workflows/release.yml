@@ -65,7 +65,9 @@ jobs:
           set -euo pipefail
           for pair in amazonlinux:Dockerfile debian:Dockerfile.debian distroless:Dockerfile.distroless; do
             v=${pair%%:*}; f=${pair#*:}
-            ref=$(sed -n 's/^ARG BASE_IMAGE=//p' "$f")
+            # The last FROM line is the runtime stage: "FROM <image>:<tag>@<digest>".
+            ref=$(grep -E '^FROM ' "$f" | tail -n 1 | awk '{print $2}')
+            [[ "$ref" == *@sha256:* ]] || { echo "::error::$f: the last FROM line has no digest"; exit 1; }
             echo "name_$v=${ref%@*}" | tee -a "$GITHUB_OUTPUT"
             echo "digest_$v=${ref#*@}" | tee -a "$GITHUB_OUTPUT"
           done
