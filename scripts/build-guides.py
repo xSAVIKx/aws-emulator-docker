@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the guide pages in site/guides/<slug>/index.html.
+"""Build the guide pages in site/guides/<slug>/index.html, and the index page in site/guides/.
 
 Usage: build-guides.py <repo> <site-dir>
 
@@ -111,6 +111,15 @@ def section(path, repo, root, used, text=None):
     return heading_ids(rendered, used)
 
 
+def topic_title(path):
+    """The h1 of a topic file, which is its first line."""
+    with open(path, encoding="utf-8") as f:
+        first = f.readline()
+    if not first.startswith("# "):
+        sys.exit(f"{path}: the first line must be the h1")
+    return first[2:].strip()
+
+
 def language_page(lang, name, framework, sdk, tc_name, body, has_tc, *assets):
     title = f"Test AWS code in {name} with the AWS Emulator"
     desc = (f"Run {name} integration tests against local AWS APIs with the AWS Emulator Docker image: "
@@ -123,8 +132,39 @@ def language_page(lang, name, framework, sdk, tc_name, body, has_tc, *assets):
                 {"proficiencyLevel": "Beginner", "programmingLanguage": name}, *assets)
 
 
+def index_page(root, *assets):
+    title = "AWS Emulator guides"
+    desc = ("Guides for the AWS Emulator Docker image: integration tests in Python, TypeScript, Java, Go, C# and .NET, "
+            "and Rust, and the fixes for errors when the client runs in another container.")
+    e = html.escape
+    tests = "\n".join(
+        f'<li><a href="{lang}/">Test AWS code in {e(name)}</a>: {e(framework)}, {e(sdk)} and {e(tc_name)}</li>'
+        for lang, name, framework, sdk, tc_name in LANGUAGES
+    )
+    topics = "\n".join(
+        f'<li><a href="{slug}/">{e(topic_title(os.path.join(root, path)))}</a></li>' for slug, _, path, _ in TOPICS
+    )
+    body = f"""<p>Each guide has commands and code that you can copy. To start the emulator, see the <a href="../#quick-start">quick start</a>.</p>
+<h2 id="tests-in-your-language">Tests in your language</h2>
+<ul>
+{tests}
+</ul>
+<h2 id="solve-a-problem">Solve a problem</h2>
+<ul>
+{topics}
+</ul>"""
+    pages = [f"{SITE}guides/{s}/" for s, *_ in LANGUAGES + TOPICS]
+    return page("", "Guides", title, desc, TREE + "examples", "Examples on GitHub", body,
+                {"@type": "CollectionPage", "hasPart": [{"@id": u + "#article"} for u in pages]}, *assets)
+
+
 def page(slug, name, title, desc, source, source_label, body, article, style, script, theme_svg, github_svg):
-    url = f"{SITE}guides/{slug}/"
+    """Make one page. An empty slug is the index page, one directory higher than the guides."""
+    guides = SITE + "guides/"
+    url = f"{guides}{slug}/" if slug else guides
+    up = "../../" if slug else "../"
+    crumbs = [("AWS Emulator Docker Image", SITE), ("Guides", guides)] + ([(name, url)] if slug else [])
+    trail = f'<a href="../">Guides</a> / {html.escape(name)}' if slug else "Guides"
     ld = {
         "@context": "https://schema.org",
         "@graph": [
@@ -143,15 +183,13 @@ def page(slug, name, title, desc, source, source_label, body, article, style, sc
             {
                 "@type": "BreadcrumbList",
                 "itemListElement": [
-                    {"@type": "ListItem", "position": 1, "name": "AWS Emulator Docker Image", "item": SITE},
-                    {"@type": "ListItem", "position": 2, "name": "Guides", "item": SITE + "#guides"},
-                    {"@type": "ListItem", "position": 3, "name": name, "item": url},
+                    {"@type": "ListItem", "position": i, "name": n, "item": u} for i, (n, u) in enumerate(crumbs, 1)
                 ],
             },
         ],
     }
     others = " ".join(
-        f'<a href="../{s}/"{" aria-current=\"page\"" if s == slug else ""}>{html.escape("Go (Golang)" if s == "go" else n.split(" and ")[0])}</a>'
+        f'<a href="{"../" if slug else ""}{s}/"{" aria-current=\"page\"" if s == slug else ""}>{html.escape("Go (Golang)" if s == "go" else n.split(" and ")[0])}</a>'
         for s, n, *_ in LANGUAGES + TOPICS
     )
     e = html.escape
@@ -171,7 +209,7 @@ def page(slug, name, title, desc, source, source_label, body, article, style, sc
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
-<meta property="og:type" content="article">
+<meta property="og:type" content="{"article" if slug else "website"}">
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{SITE}social-preview.png">
 <meta property="og:image:alt" content="The AWS Emulator, ready to run in Docker">
@@ -182,11 +220,11 @@ def page(slug, name, title, desc, source, source_label, body, article, style, sc
 <meta name="twitter:description" content="{e(desc)}">
 <meta name="twitter:image" content="{SITE}social-preview.png">
 <link rel="canonical" href="{url}">
-<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-<link rel="icon" href="../../favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="icon" href="{up}favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{up}favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{up}apple-touch-icon.png">
 <link rel="author" href="https://serhiichuk.dev">
-<link rel="alternate" type="text/markdown" title="LLM summary" href="../../llms.txt">
+<link rel="alternate" type="text/markdown" title="LLM summary" href="{up}llms.txt">
 <script type="application/ld+json">
 {json.dumps(ld, indent=1)}
 </script>
@@ -196,7 +234,7 @@ def page(slug, name, title, desc, source, source_label, body, article, style, sc
 <a class="skip" href="#content">Skip to content</a>
 <header class="top"><div class="wrap">
   <div class="bar">
-    <a class="brand" href="../../" aria-label="aws-emulator-docker, home page"><img src="../../favicon.svg" width="28" height="28" alt=""><span>aws-emulator-docker</span></a>
+    <a class="brand" href="{up}" aria-label="aws-emulator-docker, home page"><img src="{up}favicon.svg" width="28" height="28" alt=""><span>aws-emulator-docker</span></a>
     <div class="top-actions">
       <button class="icon-btn" id="theme" type="button" aria-label="Switch to light theme" title="Switch theme">{theme_svg}</button>
       <a class="icon-btn" href="{source}" aria-label="{e(source_label)}">{github_svg}</a>
@@ -208,7 +246,7 @@ def page(slug, name, title, desc, source, source_label, body, article, style, sc
 </div></header>
 
 <main class="wrap" id="content" tabindex="-1">
-<nav aria-label="Breadcrumb" class="muted"><a href="../../">AWS Emulator Docker Image</a> / <a href="../../#guides">Guides</a> / {e(name)}</nav>
+<nav aria-label="Breadcrumb" class="muted"><a href="{up}">AWS Emulator Docker Image</a> / {trail}</nav>
 <h1>{e(title)}</h1>
 {body}
 </main>
@@ -255,11 +293,10 @@ def main():
         print(f"guides/{lang}/: {len(parts)} section(s)")
 
     for slug, name, path, desc in TOPICS:
-        text = open(os.path.join(root, path), encoding="utf-8").read()
-        first, body = text.split("\n", 1)
-        if not first.startswith("# ") or "\n## " not in body:
-            sys.exit(f"{path}: the first line must be the h1, and the text must have h2 headings")
-        title = first[2:].strip()
+        title = topic_title(os.path.join(root, path))
+        body = open(os.path.join(root, path), encoding="utf-8").read().split("\n", 1)[1]
+        if "\n## " not in body:
+            sys.exit(f"{path}: the text must have h2 headings")
         out_dir = os.path.join(site, "guides", slug)
         os.makedirs(out_dir, exist_ok=True)
         with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
@@ -267,6 +304,11 @@ def main():
                          section(path, repo, root, dict.fromkeys(PAGE_IDS, 1), body), {}, style, script, theme_svg, github_svg))
         urls.append(f"{SITE}guides/{slug}/")
         print(f"guides/{slug}/: {path}")
+
+    with open(os.path.join(site, "guides", "index.html"), "w", encoding="utf-8") as f:
+        f.write(index_page(root, style, script, theme_svg, github_svg))
+    urls.insert(0, f"{SITE}guides/")
+    print("guides/: index")
 
     sitemap_path = os.path.join(site, "sitemap.xml")
     sitemap = open(sitemap_path, encoding="utf-8").read()
